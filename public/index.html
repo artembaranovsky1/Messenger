@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Месенджер – Лабораторна 2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #e5ddd5;
+        }
+
+        .header {
+            background: #075e54;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .header h1 { font-size: 1.2rem; font-weight: 500; }
+        .user-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-selector select {
+            padding: 6px 10px;
+            border-radius: 5px;
+            border: none;
+            font-size: 0.9rem;
+            background: white;
+        }
+        .btn {
+            background: #25d366;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: #20bd5c; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+        }
+        .btn-outline:hover { background: rgba(255,255,255,0.2); }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #ffffff;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 15px;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .conversation-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .conversation-item {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .conversation-item:hover { background: #f5f5f5; }
+        .conversation-item.active { background: #ebebeb; }
+        .conversation-item .conv-id {
+            font-size: 0.8rem;
+            color: #667781;
+        }
+        .conversation-item .conv-type {
+            font-weight: 500;
+            color: #111;
+        }
+
+        .chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #efeae2;
+        }
+        .chat-header {
+            padding: 15px;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+            font-weight: 500;
+        }
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .message-bubble {
+            max-width: 70%;
+            padding: 8px 14px;
+            border-radius: 10px;
+            position: relative;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+            word-wrap: break-word;
+        }
+        .message-bubble.mine {
+            align-self: flex-end;
+            background: #dcf8c6;
+            border-top-right-radius: 2px;
+        }
+        .message-bubble.other {
+            align-self: flex-start;
+            background: #ffffff;
+            border-top-left-radius: 2px;
+        }
+        .message-sender {
+            font-size: 0.75rem;
+            color: #075e54;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .message-time {
+            font-size: 0.65rem;
+            color: #999;
+            margin-top: 4px;
+            text-align: right;
+        }
+        .input-area {
+            padding: 15px;
+            background: #f0f0f0;
+            display: flex;
+            gap: 10px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 10px 15px;
+            border-radius: 25px;
+            border: 1px solid #ccc;
+            font-size: 0.95rem;
+        }
+        .input-area button {
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            background: #075e54;
+            color: white;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-chat {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            width: 350px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .modal-content h3 { margin-bottom: 15px; }
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>💬 Messenger</h1>
+    <div class="user-selector">
+        <label for="activeUserSelect">Ви:</label>
+        <select id="activeUserSelect">
+            <option value="">-- виберіть користувача --</option>
+        </select>
+        <button class="btn-outline" onclick="openCreateUserModal()">+ Створити</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span>Розмови</span>
+            <button class="btn" onclick="createConversation()">+ Нова</button>
+        </div>
+        <div class="conversation-list" id="conversationList"></div>
+    </div>
+
+    <div class="chat" id="chatPanel">
+        <div class="chat-header" id="chatHeader">Оберіть розмову</div>
+        <div class="messages" id="messagesContainer">
+            <div class="empty-chat">Виберіть розмову зліва, щоб почати спілкування</div>
+        </div>
+        <div class="input-area" id="inputArea" style="display: none;">
+            <input type="text" id="messageInput" placeholder="Введіть повідомлення..." onkeypress="handleEnter(event)" />
+            <button onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="createUserModal">
+    <div class="modal-content">
+        <h3>Новий користувач</h3>
+        <input type="text" id="newUserName" placeholder="Ім'я" />
+        <div class="modal-buttons">
+            <button class="btn-outline" style="color:#333; border-color:#ccc;" onclick="closeCreateUserModal()">Скасувати</button>
+            <button class="btn" onclick="createUser()">Створити</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Кеш користувачів: id -> ім'я
+    let usersCache = {};
+    let activeConversationId = null;
+    let activeUserId = localStorage.getItem('activeUserId') || null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        await loadUsers();
+        await loadConversations();
+
+        const select = document.getElementById('activeUserSelect');
+        if (activeUserId) {
+            select.value = activeUserId;
+            if (!select.value) {
+                activeUserId = null;
+                localStorage.removeItem('activeUserId');
+            }
+        }
+        select.addEventListener('change', onActiveUserChange);
+    });
+
+    async function loadUsers() {
+        try {
+            const res = await fetch('/users');
+            const users = await res.json();
+            // Оновлюємо кеш
+            usersCache = {};
+            users.forEach(u => { usersCache[u.id] = u.name; });
+
+            const select = document.getElementById('activeUserSelect');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">-- виберіть користувача --</option>';
+            users.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = u.name;
+                select.appendChild(opt);
+            });
+
+            // Відновлюємо вибране значення
+            if (currentVal && users.find(u => u.id === currentVal)) {
+                select.value = currentVal;
+            } else if (activeUserId && users.find(u => u.id === activeUserId)) {
+                select.value = activeUserId;
+            }
+        } catch (e) {
+            console.error('Помилка завантаження користувачів', e);
+        }
+    }
+
+    async function loadConversations() {
+        try {
+            const res = await fetch('/conversations');
+            const conversations = await res.json();
+            renderConversations(conversations);
+        } catch (e) {
+            console.error('Помилка завантаження розмов', e);
+        }
+    }
+
+    function renderConversations(conversations) {
+        const container = document.getElementById('conversationList');
+        if (!conversations.length) {
+            container.innerHTML = '<div style="padding:15px; color:#999;">Немає розмов</div>';
+            return;
+        }
+        container.innerHTML = conversations.map(c => `
+        <div class="conversation-item ${c.id === activeConversationId ? 'active' : ''}"
+             onclick="selectConversation('${c.id}')">
+          <div class="conv-type">${c.type === 'direct' ? '👤 Пряма' : '👥 Групова'}</div>
+          <div class="conv-id">${c.id.substring(0, 8)}...</div>
+        </div>
+      `).join('');
+    }
+
+    async function selectConversation(convId) {
+        activeConversationId = convId;
+        document.querySelectorAll('.conversation-item').forEach(el => el.classList.remove('active'));
+        const items = document.querySelectorAll('.conversation-item');
+        items.forEach(el => {
+            if (el.querySelector('.conv-id')?.textContent.startsWith(convId.substring(0,8))) {
+                el.classList.add('active');
+            }
+        });
+        await loadMessages(convId);
+    }
+
+    async function loadMessages(convId) {
+        const container = document.getElementById('messagesContainer');
+        const inputArea = document.getElementById('inputArea');
+        const chatHeader = document.getElementById('chatHeader');
+        try {
+            const res = await fetch(`/conversations/${convId}/messages`);
+            const messages = await res.json();
+            if (!res.ok) {
+                container.innerHTML = `<div class="empty-chat">Помилка: ${messages.error}</div>`;
+                inputArea.style.display = 'none';
+                return;
+            }
+            chatHeader.textContent = `Розмова ${convId.substring(0,8)}...`;
+            inputArea.style.display = 'flex';
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="empty-chat">Немає повідомлень. Напишіть перше!</div>';
+            } else {
+                container.innerHTML = messages.map(m => {
+                    const isMine = activeUserId && m.senderId === activeUserId;
+                    // Використовуємо кеш для імені
+                    const senderName = isMine ? 'Ви' : (usersCache[m.senderId] || m.senderId.substring(0,8));
+                    const time = new Date(m.createdAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+                    return `
+              <div class="message-bubble ${isMine ? 'mine' : 'other'}">
+                ${!isMine ? `<div class="message-sender">${senderName}</div>` : ''}
+                <div>${escapeHtml(m.text)}</div>
+                <div class="message-time">${time}</div>
+              </div>
+            `;
+                }).join('');
+            }
+            container.scrollTop = container.scrollHeight;
+        } catch (e) {
+            container.innerHTML = '<div class="empty-chat">Помилка з’єднання</div>';
+            inputArea.style.display = 'none';
+        }
+    }
+
+    async function sendMessage() {
+        if (!activeUserId) {
+            alert('Спочатку виберіть користувача (себе) у хедері');
+            return;
+        }
+        if (!activeConversationId) {
+            alert('Виберіть розмову');
+            return;
+        }
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        if (!text) return;
+        try {
+            const res = await fetch('/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    conversationId: activeConversationId,
+                    senderId: activeUserId,
+                    text
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                input.value = '';
+                await loadMessages(activeConversationId);
+            } else {
+                alert(`Помилка: ${data.error}`);
+            }
+        } catch (e) {
+            alert('Помилка з’єднання');
+        }
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    async function createConversation() {
+        const type = prompt('Тип розмови (direct або group):', 'direct');
+        if (!type || (type !== 'direct' && type !== 'group')) return;
+        try {
+            const res = await fetch('/conversations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                await loadConversations();
+                selectConversation(data.id);
+            } else {
+                alert(data.error);
+            }
+        } catch (e) {
+            alert('Помилка створення розмови');
+        }
+    }
+
+    function openCreateUserModal() {
+        document.getElementById('createUserModal').classList.add('active');
+    }
+    function closeCreateUserModal() {
+        document.getElementById('createUserModal').classList.remove('active');
+    }
+
+    async function createUser() {
+        const name = document.getElementById('newUserName').value.trim();
+        if (!name) return alert('Введіть ім’я');
+        try {
+            const res = await fetch('/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                // Оновлюємо список і кеш
+                await loadUsers();
+                // Явно встановлюємо нового користувача
+                const select = document.getElementById('activeUserSelect');
+                // Перевіряємо, чи є такий id у списку
+                if (data.id && usersCache[data.id]) {
+                    select.value = data.id;
+                    activeUserId = data.id;
+                    localStorage.setItem('activeUserId', data.id);
+                }
+                closeCreateUserModal();
+                document.getElementById('newUserName').value = '';
+                // Якщо є відкрита розмова, оновлюємо відображення
+                if (activeConversationId) {
+                    await loadMessages(activeConversationId);
+                }
+            } else {
+                alert(data.error);
+            }
+        } catch (e) {
+            alert('Помилка створення');
+        }
+    }
+
+    function onActiveUserChange() {
+        const select = document.getElementById('activeUserSelect');
+        activeUserId = select.value || null;
+        if (activeUserId) {
+            localStorage.setItem('activeUserId', activeUserId);
+        } else {
+            localStorage.removeItem('activeUserId');
+        }
+        if (activeConversationId) {
+            loadMessages(activeConversationId);
+        }
+    }
+
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+</script>
+</body>
+</html>
